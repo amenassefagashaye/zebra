@@ -1,0 +1,35 @@
+FROM denoland/deno:alpine
+
+WORKDIR /app
+
+# Copy deployment files
+COPY deploy.sh .
+COPY start.sh .
+COPY stop.sh .
+COPY restart.sh .
+COPY backup.sh .
+COPY update.sh .
+COPY monitor.sh .
+COPY setup-ssl.sh .
+
+# Copy application files
+COPY bingo.html .
+COPY server.ts .
+COPY .env .
+
+# Create directories
+RUN mkdir -p logs backups
+
+# Install dependencies and set permissions
+RUN chmod +x *.sh && \
+    deno cache server.ts
+
+# Expose ports
+EXPOSE 8000 8443
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD deno eval "try { await fetch('http://localhost:8000'); Deno.exit(0); } catch { Deno.exit(1); }"
+
+# Start script
+ENTRYPOINT ["./start.sh"]
